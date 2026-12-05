@@ -2,13 +2,14 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Body, Depends, status
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.schemas.endpoint import CreateEndpointRequest, UpdateEndpointRequest
+from app.schemas.event import SendTestEventRequest
 from app.services.endpoint_service import (
     deactivate_user_endpoint,
     get_user_endpoint,
@@ -17,6 +18,7 @@ from app.services.endpoint_service import (
     rotate_user_endpoint_secret,
     update_user_endpoint,
 )
+from app.services.event_service import send_test_event
 from app.utils.pagination import PaginationParams
 from app.utils.response import success_response
 
@@ -154,4 +156,31 @@ async def rotate_secret_route(
     return success_response(
         message="Signing secret rotated successfully",
         data=rotated.model_dump(),
+    )
+
+
+@router.post(
+    "/{endpoint_id}/test",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a test event to an endpoint",
+)
+async def send_test_event_route(
+    endpoint_id: str,
+    payload: SendTestEventRequest | None = Body(default=None),
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: AsyncDatabase = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Queue a synthetic test event delivery for the specified endpoint."""
+    request_payload = payload or SendTestEventRequest()
+    result = await send_test_event(
+        db,
+        endpoint_id=endpoint_id,
+        user_id=current_user["_id"],
+        payload=request_payload,
+        settings=settings,
+    )
+    return success_response(
+        message="Test delivery queued",
+        data=result.model_dump(),
     )

@@ -74,9 +74,9 @@ async def test_create_endpoint_encrypts_secret_and_never_exposes_it_in_get(
     assert stored["consecutive_failures"] == 0
 
     indexes = await db[COLLECTION_ENDPOINTS].index_information()
-    assert "idx_endpoints_user_active" in indexes
-    assert "idx_endpoints_event_types_active" in indexes
-    assert "idx_endpoints_created_at" in indexes
+    assert "idx_endpoints_user_active_event_types" in indexes
+    assert "idx_endpoints_user_created_at" in indexes
+    assert "idx_endpoints_event_types_active" not in indexes
 
     list_resp = await client.get(ENDPOINTS_URL, headers=_auth_headers(token))
     assert list_resp.status_code == 200

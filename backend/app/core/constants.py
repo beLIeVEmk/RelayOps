@@ -26,6 +26,17 @@ ENDPOINT_HEALTH_UNHEALTHY = "unhealthy"
 # Signing secret prefix
 SIGNING_SECRET_PREFIX = "whsec_"
 
+# Event & delivery statuses
+EVENT_STATUS_ACCEPTED = "accepted"
+
+DELIVERY_STATUS_QUEUED = "queued"
+DELIVERY_STATUS_PROCESSING = "processing"
+DELIVERY_STATUS_RETRY_SCHEDULED = "retry_scheduled"
+DELIVERY_STATUS_SUCCESS = "success"
+DELIVERY_STATUS_DEAD = "dead"
+
+DEFAULT_TEST_EVENT_TYPE = "relayops.test"
+
 # Pagination defaults
 DEFAULT_PAGE = 1
 DEFAULT_LIMIT = 20

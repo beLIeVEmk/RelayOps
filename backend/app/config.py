@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     max_endpoint_event_types: int = Field(default=50, ge=1)
     secret_rotation_grace_hours: int = Field(default=24, ge=1)
 
+    # Event & delivery defaults
+    max_event_payload_bytes: int = Field(default=262144, ge=1024)
+    default_delivery_max_attempts: int = Field(default=5, ge=1)
+
     # CORS
     frontend_url: str = "http://localhost:5173"
 

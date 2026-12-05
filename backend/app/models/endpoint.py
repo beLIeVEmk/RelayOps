@@ -14,17 +14,21 @@ from app.utils.datetime import utc_now
 async def ensure_endpoint_indexes(db: AsyncDatabase) -> None:
     """Ensure required indexes exist on the endpoints collection."""
     collection = db[COLLECTION_ENDPOINTS]
+    existing = await collection.index_information()
+    for obsolete in ("idx_endpoints_event_types_active", "idx_endpoints_user_active", "idx_endpoints_created_at"):
+        if obsolete in existing:
+            await collection.drop_index(obsolete)
+
     await collection.create_indexes(
         [
             IndexModel(
-                [("user_id", ASCENDING), ("active", ASCENDING)],
-                name="idx_endpoints_user_active",
+                [("user_id", ASCENDING), ("active", ASCENDING), ("event_types", ASCENDING)],
+                name="idx_endpoints_user_active_event_types",
             ),
             IndexModel(
-                [("event_types", ASCENDING), ("active", ASCENDING)],
-                name="idx_endpoints_event_types_active",
+                [("user_id", ASCENDING), ("created_at", DESCENDING), ("_id", DESCENDING)],
+                name="idx_endpoints_user_created_at",
             ),
-            IndexModel([("created_at", DESCENDING)], name="idx_endpoints_created_at"),
         ]
     )
 
@@ -92,6 +96,19 @@ async def find_endpoint_by_id_for_user(
     return await db[COLLECTION_ENDPOINTS].find_one(
         {"_id": ObjectId(endpoint_id), "user_id": user_id}
     )
+
+
+async def find_matching_active_endpoints(
+    db: AsyncDatabase,
+    *,
+    user_id: ObjectId,
+    event_type: str,
+) -> list[dict[str, Any]]:
+    """Return all active endpoints owned by the user subscribed to event_type."""
+    cursor = db[COLLECTION_ENDPOINTS].find(
+        {"user_id": user_id, "active": True, "event_types": event_type}
+    ).sort([("created_at", ASCENDING), ("_id", ASCENDING)])
+    return await cursor.to_list(length=None)
 
 
 async def update_endpoint_for_user(

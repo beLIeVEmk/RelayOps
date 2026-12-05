@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.utils.validators import normalize_event_type_name
+
 
 def _clean_name(value: str) -> str:
     stripped = value.strip()
@@ -17,13 +19,7 @@ def _normalize_event_types(values: list[str]) -> list[str]:
     normalized: list[str] = []
     seen: set[str] = set()
     for raw in values:
-        item = raw.strip()
-        if not item:
-            raise ValueError("Event type entries must not be empty")
-        if any(ch.isspace() for ch in item):
-            raise ValueError("Event types must not contain whitespace")
-        if len(item) > 100:
-            raise ValueError("Event type name must be at most 100 characters")
+        item = normalize_event_type_name(raw)
         if item not in seen:
             seen.add(item)
             normalized.append(item)
