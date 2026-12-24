@@ -35,6 +35,22 @@ DELIVERY_STATUS_RETRY_SCHEDULED = "retry_scheduled"
 DELIVERY_STATUS_SUCCESS = "success"
 DELIVERY_STATUS_DEAD = "dead"
 
+ATTEMPT_STATUS_SUCCESS = "success"
+ATTEMPT_STATUS_FAILED = "failed"
+
+# Incident statuses
+INCIDENT_STATUS_OPEN = "open"
+INCIDENT_STATUS_RESOLVED = "resolved"
+
+# Notification types & statuses
+NOTIFICATION_TYPE_FAILURE = "failure_alert"
+NOTIFICATION_TYPE_DLQ = "dlq_alert"
+NOTIFICATION_TYPE_RECOVERY = "recovery_alert"
+
+NOTIFICATION_STATUS_PENDING = "pending"
+NOTIFICATION_STATUS_SENT = "sent"
+NOTIFICATION_STATUS_FAILED = "failed"
+
 DEFAULT_TEST_EVENT_TYPE = "relayops.test"
 
 # Pagination defaults

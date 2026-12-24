@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.constants import DEFAULT_TEST_EVENT_TYPE, DELIVERY_STATUS_QUEUED, EVENT_STATUS_ACCEPTED
-from app.utils.validators import normalize_event_type_name
+from app.utils.helpers import normalize_event_type
 
 
 class PublishEventRequest(BaseModel):
@@ -18,7 +18,7 @@ class PublishEventRequest(BaseModel):
     @field_validator("event_type")
     @classmethod
     def validate_event_type(cls, value: str) -> str:
-        return normalize_event_type_name(value)
+        return normalize_event_type(value)
 
 
 class SendTestEventRequest(BaseModel):
@@ -32,7 +32,7 @@ class SendTestEventRequest(BaseModel):
     @field_validator("event_type")
     @classmethod
     def validate_event_type(cls, value: str) -> str:
-        return normalize_event_type_name(value)
+        return normalize_event_type(value)
 
 
 class PublishEventData(BaseModel):

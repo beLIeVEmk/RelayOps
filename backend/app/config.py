@@ -39,11 +39,24 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     celery_broker_url: str = "redis://localhost:6379/1"
 
-    # Encryption & Email (used in later phases)
+    # Encryption & Email
     encryption_key: str = "change-me-in-production"
     email_provider: str = "resend"
     resend_api_key: str = ""
     email_from: str = "alerts@example.com"
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1)
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = False
+
+    # Incident & health thresholds
+    endpoint_degraded_threshold: int = Field(default=2, ge=1)
+    incident_failure_threshold: int = Field(default=5, ge=1)
+
+    # Rate limiting (per client IP per minute)
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = Field(default=120, ge=1)
 
     # Webhook security & limits
     allow_local_webhook_urls: bool = False
@@ -53,6 +66,13 @@ class Settings(BaseSettings):
     # Event & delivery defaults
     max_event_payload_bytes: int = Field(default=262144, ge=1024)
     default_delivery_max_attempts: int = Field(default=5, ge=1)
+    webhook_request_timeout_seconds: float = Field(default=10.0, ge=1.0)
+    delivery_lease_seconds: int = Field(default=60, ge=10)
+    max_response_excerpt_chars: int = Field(default=1024, ge=128)
+    retry_base_delay_seconds: int = Field(default=5, ge=1)
+    retry_jitter_ratio: float = Field(default=0.2, ge=0.0, le=0.5)
+    dispatcher_interval_seconds: int = Field(default=15, ge=5)
+    queued_orphan_grace_seconds: int = Field(default=30, ge=5)
 
     # CORS
     frontend_url: str = "http://localhost:5173"

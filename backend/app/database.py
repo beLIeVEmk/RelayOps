@@ -68,8 +68,11 @@ class DatabaseManager:
     async def ensure_indexes(self) -> None:
         """Create required MongoDB indexes across registered collections."""
         from app.models.delivery import ensure_delivery_indexes
+        from app.models.delivery_attempt import ensure_delivery_attempt_indexes
         from app.models.endpoint import ensure_endpoint_indexes
         from app.models.event import ensure_event_indexes
+        from app.models.incident import ensure_incident_indexes
+        from app.models.notification import ensure_notification_indexes
         from app.models.user import ensure_user_indexes
 
         db = self.get_database()
@@ -77,6 +80,9 @@ class DatabaseManager:
         await ensure_endpoint_indexes(db)
         await ensure_event_indexes(db)
         await ensure_delivery_indexes(db)
+        await ensure_delivery_attempt_indexes(db)
+        await ensure_incident_indexes(db)
+        await ensure_notification_indexes(db)
 
 
 db_manager = DatabaseManager()

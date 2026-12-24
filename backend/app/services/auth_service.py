@@ -6,18 +6,13 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from app.config import Settings, get_settings
+from app.core.constants import COLLECTION_USERS, DEFAULT_NOTIFICATION_PREFERENCES
 from app.core.exceptions import ConflictException, UnauthorizedException
 from app.core.security import (
     create_access_token,
     hash_password,
     needs_password_rehash,
     verify_password,
-)
-from app.models.user import (
-    create_user,
-    find_user_by_email,
-    find_user_by_id,
-    update_user_password_hash,
 )
 from app.schemas.auth import (
     CurrentUserData,
@@ -27,26 +22,30 @@ from app.schemas.auth import (
     RegisterRequest,
     RegisterUserData,
 )
-from app.utils.datetime import format_iso_utc
+from app.utils.datetime import format_iso_utc, utc_now
+from app.utils.helpers import parse_object_id
 
 
 async def register_user(db: AsyncDatabase, payload: RegisterRequest) -> RegisterUserData:
-    """Register a new user account, ensuring email uniqueness and Argon2 hashing."""
-    existing = await find_user_by_email(db, payload.email)
-    if existing is not None:
+    """Register a new user account with unique email check and Argon2 password hashing."""
+    users = db[COLLECTION_USERS]
+    if await users.find_one({"email": payload.email}) is not None:
         raise ConflictException(
             message="An account with this email already exists",
             code="EMAIL_ALREADY_EXISTS",
         )
 
-    password_hash = hash_password(payload.password)
+    now = utc_now()
+    document: dict[str, Any] = {
+        "name": payload.name,
+        "email": payload.email,
+        "password_hash": hash_password(payload.password),
+        "notification_preferences": dict(DEFAULT_NOTIFICATION_PREFERENCES),
+        "created_at": now,
+        "updated_at": now,
+    }
     try:
-        user_doc = await create_user(
-            db,
-            name=payload.name,
-            email=payload.email,
-            password_hash=password_hash,
-        )
+        result = await users.insert_one(document)
     except DuplicateKeyError as exc:
         raise ConflictException(
             message="An account with this email already exists",
@@ -54,9 +53,9 @@ async def register_user(db: AsyncDatabase, payload: RegisterRequest) -> Register
         ) from exc
 
     return RegisterUserData(
-        user_id=str(user_doc["_id"]),
-        name=user_doc["name"],
-        email=user_doc["email"],
+        user_id=str(result.inserted_id),
+        name=document["name"],
+        email=document["email"],
     )
 
 
@@ -66,7 +65,8 @@ async def authenticate_user(
     settings: Settings | None = None,
 ) -> LoginData:
     """Verify credentials and issue a signed JWT access token."""
-    user_doc = await find_user_by_email(db, payload.email)
+    users = db[COLLECTION_USERS]
+    user_doc = await users.find_one({"email": payload.email})
     if user_doc is None or not verify_password(payload.password, user_doc["password_hash"]):
         raise UnauthorizedException(
             message="Invalid email or password",
@@ -74,7 +74,10 @@ async def authenticate_user(
         )
 
     if needs_password_rehash(user_doc["password_hash"]):
-        await update_user_password_hash(db, user_doc["_id"], hash_password(payload.password))
+        await users.update_one(
+            {"_id": user_doc["_id"]},
+            {"$set": {"password_hash": hash_password(payload.password), "updated_at": utc_now()}},
+        )
 
     user_id = str(user_doc["_id"])
     cfg = settings or get_settings()
@@ -97,8 +100,9 @@ async def authenticate_user(
 
 
 async def get_authenticated_user(db: AsyncDatabase, user_id: str) -> dict[str, Any]:
-    """Fetch the authenticated user document or raise UnauthorizedException."""
-    user_doc = await find_user_by_id(db, user_id)
+    """Fetch the authenticated user document by ID or raise UnauthorizedException."""
+    oid = parse_object_id(user_id)
+    user_doc = await db[COLLECTION_USERS].find_one({"_id": oid}) if oid else None
     if user_doc is None:
         raise UnauthorizedException(
             message="Authenticated user not found",

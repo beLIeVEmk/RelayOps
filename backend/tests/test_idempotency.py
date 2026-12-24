@@ -92,6 +92,15 @@ async def test_duplicate_idempotency_key_returns_existing_event_without_duplicat
 async def test_conflicting_idempotency_key_returns_409(client: AsyncClient) -> None:
     """Reusing an Idempotency-Key with a different payload returns 409 IDEMPOTENCY_CONFLICT."""
     token = await _register_and_login(client, name="Rahul", email="rahul@example.com")
+    await client.post(
+        ENDPOINTS_URL,
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "name": "Inventory Service",
+            "url": "https://inventory.example.com/webhooks",
+            "event_types": ["order.created"],
+        },
+    )
     headers = {
         "Authorization": f"Bearer {token}",
         "Idempotency-Key": "order-ORD101-created",
@@ -119,6 +128,15 @@ async def test_idempotency_key_is_scoped_per_user_and_optional(client: AsyncClie
     """Different users can use the same key, and omitting the key allows multiple events."""
     token_a = await _register_and_login(client, name="User A", email="usera@example.com")
     token_b = await _register_and_login(client, name="User B", email="userb@example.com")
+    for token, url in (
+        (token_a, "https://a.example.com/webhooks"),
+        (token_b, "https://b.example.com/webhooks"),
+    ):
+        await client.post(
+            ENDPOINTS_URL,
+            headers={"Authorization": f"Bearer {token}"},
+            json={"name": "Orders", "url": url, "event_types": ["order.created"]},
+        )
 
     payload = {"event_type": "order.created", "payload": {"order_id": "ORD1"}}
     resp_a = await client.post(

@@ -150,8 +150,8 @@ async def test_publish_event_routes_only_to_matching_active_endpoints(
 
 
 @pytest.mark.asyncio
-async def test_unmatched_event_is_persisted_with_zero_deliveries(client: AsyncClient) -> None:
-    """Events with no matching endpoints are still stored in MongoDB with matched_endpoints=0."""
+async def test_unmatched_event_is_rejected_and_not_persisted(client: AsyncClient) -> None:
+    """Events with no matching active endpoints return 400 and are not saved in MongoDB."""
     token = await _register_and_login(client, name="Rahul", email="rahul@example.com")
     await _create_endpoint(
         client,
@@ -169,13 +169,12 @@ async def test_unmatched_event_is_persisted_with_zero_deliveries(client: AsyncCl
             "payload": {"refund_id": "REF1"},
         },
     )
-    assert resp.status_code == 202
-    data = resp.json()["data"]
-    assert data["matched_endpoints"] == 0
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "NO_MATCHING_ENDPOINTS"
 
     db = db_manager.get_database()
-    assert await db[COLLECTION_EVENTS].count_documents({"_id": ObjectId(data["event_id"])}) == 1
-    assert await db[COLLECTION_DELIVERIES].count_documents({"event_id": ObjectId(data["event_id"])}) == 0
+    assert await db[COLLECTION_EVENTS].count_documents({"event_type": "payment.refunded"}) == 0
+    assert await db[COLLECTION_DELIVERIES].count_documents({"event_type": "payment.refunded"}) == 0
 
 
 @pytest.mark.asyncio
@@ -191,7 +190,7 @@ async def test_list_and_get_event_details_with_filters_and_isolation(
         token_a,
         name="Endpoint A",
         url="https://a.example.com/webhooks",
-        event_types=["order.created"],
+        event_types=["order.created", "user.updated"],
     )
 
     pub1 = await client.post(
@@ -250,8 +249,8 @@ async def test_list_and_get_event_details_with_filters_and_isolation(
         headers=_auth_headers(token_b),
         json={"event_type": "order.created", "payload": {"order_id": "B1"}},
     )
-    assert pub_b.status_code == 202
-    assert pub_b.json()["data"]["matched_endpoints"] == 0
+    assert pub_b.status_code == 400
+    assert pub_b.json()["error"]["code"] == "NO_MATCHING_ENDPOINTS"
 
 
 @pytest.mark.asyncio

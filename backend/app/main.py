@@ -9,7 +9,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
-from app.core.middleware import RequestContextMiddleware, configure_logging
+from app.core.middleware import (
+    RateLimitMiddleware,
+    RequestContextMiddleware,
+    configure_logging,
+)
 from app.database import db_manager
 
 
@@ -39,6 +43,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings is not None:
         app.dependency_overrides[get_settings] = lambda: settings
 
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests_per_minute=cfg.rate_limit_per_minute,
+        enabled=cfg.rate_limit_enabled and cfg.app_env != "test",
+    )
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,

@@ -2,14 +2,7 @@
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.utils.validators import normalize_event_type_name
-
-
-def _clean_name(value: str) -> str:
-    stripped = value.strip()
-    if not stripped:
-        raise ValueError("Endpoint name must not be empty")
-    return stripped
+from app.utils.helpers import clean_required_text, normalize_event_type
 
 
 def _normalize_event_types(values: list[str]) -> list[str]:
@@ -19,7 +12,7 @@ def _normalize_event_types(values: list[str]) -> list[str]:
     normalized: list[str] = []
     seen: set[str] = set()
     for raw in values:
-        item = normalize_event_type_name(raw)
+        item = normalize_event_type(raw)
         if item not in seen:
             seen.add(item)
             normalized.append(item)
@@ -36,15 +29,12 @@ class CreateEndpointRequest(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, value: str) -> str:
-        return _clean_name(value)
+        return clean_required_text(value, "Endpoint name")
 
     @field_validator("url")
     @classmethod
     def validate_url_not_blank(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
-            raise ValueError("Endpoint URL must not be empty")
-        return stripped
+        return clean_required_text(value, "Endpoint URL")
 
     @field_validator("event_types")
     @classmethod
@@ -63,17 +53,12 @@ class UpdateEndpointRequest(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, value: str | None) -> str | None:
-        return _clean_name(value) if value is not None else None
+        return clean_required_text(value, "Endpoint name") if value is not None else None
 
     @field_validator("url")
     @classmethod
     def validate_url_not_blank(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        stripped = value.strip()
-        if not stripped:
-            raise ValueError("Endpoint URL must not be empty")
-        return stripped
+        return clean_required_text(value, "Endpoint URL") if value is not None else None
 
     @field_validator("event_types")
     @classmethod

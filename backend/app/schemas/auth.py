@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.utils.helpers import clean_required_text
+
 
 class RegisterRequest(BaseModel):
     """Payload for POST /api/v1/auth/register."""
@@ -13,10 +15,7 @@ class RegisterRequest(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
-            raise ValueError("Name must not be empty")
-        return stripped
+        return clean_required_text(value, "Name")
 
     @field_validator("email")
     @classmethod
